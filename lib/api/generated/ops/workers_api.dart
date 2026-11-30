@@ -171,6 +171,7 @@ class WorkersApi {
     String? name,
     num? page,
     num? perPage,
+    List<String>? fields,
     Map<String, Object?>? extraQuery,
     CancelToken? cancelToken,
   }) async {
@@ -181,6 +182,7 @@ class WorkersApi {
         'name': name,
         'page': page,
         'per_page': perPage,
+        'fields': fields,
         ...?extraQuery,
       },
       cancelToken: cancelToken,
