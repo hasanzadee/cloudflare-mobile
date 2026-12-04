@@ -4072,8 +4072,11 @@ class CustomHostname {
 class DatabaseResponse {
   const DatabaseResponse({
     this.createdAt,
+    this.fileSize,
     this.jurisdiction,
     this.name,
+    this.numTables,
+    this.recommendationCount,
     this.uuid,
     this.version,
     this.extra = const <String, Object?>{},
@@ -4082,8 +4085,11 @@ class DatabaseResponse {
   factory DatabaseResponse.fromJson(Map<String, Object?> json) =>
       DatabaseResponse(
         createdAt: asString(json['created_at']),
+        fileSize: asNum(json['file_size']),
         jurisdiction: asString(json['jurisdiction']),
         name: asString(json['name']),
+        numTables: asNum(json['num_tables']),
+        recommendationCount: asInt(json['recommendation_count']),
         uuid: asString(json['uuid']),
         version: asString(json['version']),
         extra: extraOf(json, _knownKeys),
@@ -4092,6 +4098,9 @@ class DatabaseResponse {
   /// Specifies the timestamp the resource was created as an ISO8601 string.
   final String? createdAt;
 
+  /// The D1 database's size, in bytes.
+  final num? fileSize;
+
   /// Specify the location to restrict the D1 database to run and store data. If
   /// this option is present, the location hint is ignored. Allowed values: `eu`,
   /// `fedramp`, `us`.
@@ -4099,6 +4108,18 @@ class DatabaseResponse {
 
   /// D1 database name.
   final String? name;
+
+  /// The number of tables in the D1 database. This count is no longer accurate
+  /// and should not be relied upon.
+  final num? numTables;
+
+  /// Number of current index recommendations for the database. To list them, use
+  /// `GET
+  /// /accounts/{account_id}/d1/insights/recommendations?database_id={database_id}`.
+  /// Only returned when requested with `fields`. Left out of every database when
+  /// D1 Insights is turned off for the account, or when the count is unavailable,
+  /// so a missing value means unknown, not `0`.
+  final int? recommendationCount;
 
   /// D1 database identifier (UUID).
   final String? uuid;
@@ -4111,8 +4132,11 @@ class DatabaseResponse {
 
   static const Set<String> _knownKeys = {
     'created_at',
+    'file_size',
     'jurisdiction',
     'name',
+    'num_tables',
+    'recommendation_count',
     'uuid',
     'version',
   };
@@ -4120,23 +4144,33 @@ class DatabaseResponse {
   Map<String, Object?> toJson() => <String, Object?>{
     ...extra,
     if (createdAt != null) 'created_at': createdAt!,
+    if (fileSize != null) 'file_size': fileSize!,
     if (jurisdiction != null) 'jurisdiction': jurisdiction!,
     if (name != null) 'name': name!,
+    if (numTables != null) 'num_tables': numTables!,
+    if (recommendationCount != null)
+      'recommendation_count': recommendationCount!,
     if (uuid != null) 'uuid': uuid!,
     if (version != null) 'version': version!,
   };
 
   DatabaseResponse copyWith({
     String? createdAt,
+    num? fileSize,
     String? jurisdiction,
     String? name,
+    num? numTables,
+    int? recommendationCount,
     String? uuid,
     String? version,
     Map<String, Object?>? extra,
   }) => DatabaseResponse(
     createdAt: createdAt ?? this.createdAt,
+    fileSize: fileSize ?? this.fileSize,
     jurisdiction: jurisdiction ?? this.jurisdiction,
     name: name ?? this.name,
+    numTables: numTables ?? this.numTables,
+    recommendationCount: recommendationCount ?? this.recommendationCount,
     uuid: uuid ?? this.uuid,
     version: version ?? this.version,
     extra: extra ?? this.extra,
@@ -6594,6 +6628,10 @@ class Filters {
     this.affectedLocations,
     this.airportCode,
     this.alertTriggerPreferences,
+    this.alertTriggerPreferencesLongWindow,
+    this.alertTriggerPreferencesMinimumThreshold,
+    this.alertTriggerPreferencesOperator,
+    this.alertTriggerPreferencesShortWindow,
     this.alertTriggerPreferencesValue,
     this.checkId,
     this.enabled,
@@ -6601,6 +6639,7 @@ class Filters {
     this.event,
     this.eventSource,
     this.eventType,
+    this.executionInterval,
     this.groupBy,
     this.healthCheckId,
     this.incidentImpact,
@@ -6623,6 +6662,7 @@ class Filters {
     this.selectors,
     this.services,
     this.slo,
+    this.source,
     this.status,
     this.targetHostname,
     this.targetIp,
@@ -6654,6 +6694,22 @@ class Filters {
       json['alert_trigger_preferences'],
       asString,
     ),
+    alertTriggerPreferencesLongWindow: asPrimitiveList<String>(
+      json['alert_trigger_preferences_long_window'],
+      asString,
+    ),
+    alertTriggerPreferencesMinimumThreshold: asPrimitiveList<String>(
+      json['alert_trigger_preferences_minimum_threshold'],
+      asString,
+    ),
+    alertTriggerPreferencesOperator: asPrimitiveList<String>(
+      json['alert_trigger_preferences_operator'],
+      asString,
+    ),
+    alertTriggerPreferencesShortWindow: asPrimitiveList<String>(
+      json['alert_trigger_preferences_short_window'],
+      asString,
+    ),
     alertTriggerPreferencesValue: asPrimitiveList<String>(
       json['alert_trigger_preferences_value'],
       asString,
@@ -6664,6 +6720,10 @@ class Filters {
     event: asPrimitiveList<String>(json['event'], asString),
     eventSource: asPrimitiveList<String>(json['event_source'], asString),
     eventType: asPrimitiveList<String>(json['event_type'], asString),
+    executionInterval: asPrimitiveList<String>(
+      json['execution_interval'],
+      asString,
+    ),
     groupBy: asPrimitiveList<String>(json['group_by'], asString),
     healthCheckId: asPrimitiveList<String>(json['health_check_id'], asString),
     incidentImpact: asPrimitiveList<String>(json['incident_impact'], asString),
@@ -6695,6 +6755,7 @@ class Filters {
     selectors: asPrimitiveList<String>(json['selectors'], asString),
     services: asPrimitiveList<String>(json['services'], asString),
     slo: asPrimitiveList<String>(json['slo'], asString),
+    source: asPrimitiveList<String>(json['source'], asString),
     status: asPrimitiveList<String>(json['status'], asString),
     targetHostname: asPrimitiveList<String>(json['target_hostname'], asString),
     targetIp: asPrimitiveList<String>(json['target_ip'], asString),
@@ -6734,6 +6795,28 @@ class Filters {
   /// Usage depends on specific alert type
   final List<String>? alertTriggerPreferences;
 
+  /// Usage depends on specific alert type. Takes at most one value, a duration
+  /// such as `4h`. custom_analytics requires it when alert_trigger_preferences is
+  /// slo, zscore_spike, zscore_drop or zscore_spike_and_drop. There it must be at
+  /// most 24h, and for the z-score types at least six times
+  /// alert_trigger_preferences_short_window.
+  final List<String>? alertTriggerPreferencesLongWindow;
+
+  /// Usage depends on specific alert type. Takes at most one value, a number as a
+  /// string.
+  final List<String>? alertTriggerPreferencesMinimumThreshold;
+
+  /// Used for configuring custom_analytics, which requires it. Takes exactly one
+  /// value, the operator that compares the result with
+  /// alert_trigger_preferences_value. It must be `<` unless
+  /// alert_trigger_preferences is threshold.
+  final List<String>? alertTriggerPreferencesOperator;
+
+  /// Usage depends on specific alert type. Takes at most one value, a duration
+  /// such as `5m`. custom_analytics requires it, and it must be at least 1m
+  /// there. queues_lag_alert requires it, at least 5m.
+  final List<String>? alertTriggerPreferencesShortWindow;
+
   /// Usage depends on specific alert type
   final List<String>? alertTriggerPreferencesValue;
 
@@ -6757,6 +6840,13 @@ class Filters {
 
   /// Usage depends on specific alert type
   final List<String>? eventType;
+
+  /// Used for configuring custom_analytics when source is sql_api. Other sources
+  /// reject it. Takes at most one value, how often the query runs, as a duration
+  /// in whole seconds such as `5m`. It can't be shorter than the minimum for the
+  /// query, which is 1m, or 10m for Log Explorer datasets. If it's omitted, the
+  /// API sets it to that minimum.
+  final List<String>? executionInterval;
 
   /// Usage depends on specific alert type
   final List<String>? groupBy;
@@ -6826,6 +6916,10 @@ class Filters {
   /// Usage depends on specific alert type
   final List<String>? slo;
 
+  /// Used for configuring custom_analytics, which requires it. Takes exactly one
+  /// value, the dataset the alert queries.
+  final List<String>? source;
+
   /// Used for configuring health_check_status_notification
   final List<String>? status;
 
@@ -6876,6 +6970,10 @@ class Filters {
     'affected_locations',
     'airport_code',
     'alert_trigger_preferences',
+    'alert_trigger_preferences_long_window',
+    'alert_trigger_preferences_minimum_threshold',
+    'alert_trigger_preferences_operator',
+    'alert_trigger_preferences_short_window',
     'alert_trigger_preferences_value',
     'check_id',
     'enabled',
@@ -6883,6 +6981,7 @@ class Filters {
     'event',
     'event_source',
     'event_type',
+    'execution_interval',
     'group_by',
     'health_check_id',
     'incident_impact',
@@ -6905,6 +7004,7 @@ class Filters {
     'selectors',
     'services',
     'slo',
+    'source',
     'status',
     'target_hostname',
     'target_ip',
@@ -6928,6 +7028,17 @@ class Filters {
     if (airportCode != null) 'airport_code': airportCode!,
     if (alertTriggerPreferences != null)
       'alert_trigger_preferences': alertTriggerPreferences!,
+    if (alertTriggerPreferencesLongWindow != null)
+      'alert_trigger_preferences_long_window':
+          alertTriggerPreferencesLongWindow!,
+    if (alertTriggerPreferencesMinimumThreshold != null)
+      'alert_trigger_preferences_minimum_threshold':
+          alertTriggerPreferencesMinimumThreshold!,
+    if (alertTriggerPreferencesOperator != null)
+      'alert_trigger_preferences_operator': alertTriggerPreferencesOperator!,
+    if (alertTriggerPreferencesShortWindow != null)
+      'alert_trigger_preferences_short_window':
+          alertTriggerPreferencesShortWindow!,
     if (alertTriggerPreferencesValue != null)
       'alert_trigger_preferences_value': alertTriggerPreferencesValue!,
     if (checkId != null) 'check_id': checkId!,
@@ -6936,6 +7047,7 @@ class Filters {
     if (event != null) 'event': event!,
     if (eventSource != null) 'event_source': eventSource!,
     if (eventType != null) 'event_type': eventType!,
+    if (executionInterval != null) 'execution_interval': executionInterval!,
     if (groupBy != null) 'group_by': groupBy!,
     if (healthCheckId != null) 'health_check_id': healthCheckId!,
     if (incidentImpact != null) 'incident_impact': incidentImpact!,
@@ -6958,6 +7070,7 @@ class Filters {
     if (selectors != null) 'selectors': selectors!,
     if (services != null) 'services': services!,
     if (slo != null) 'slo': slo!,
+    if (source != null) 'source': source!,
     if (status != null) 'status': status!,
     if (targetHostname != null) 'target_hostname': targetHostname!,
     if (targetIp != null) 'target_ip': targetIp!,
@@ -6979,6 +7092,10 @@ class Filters {
     List<String>? affectedLocations,
     List<String>? airportCode,
     List<String>? alertTriggerPreferences,
+    List<String>? alertTriggerPreferencesLongWindow,
+    List<String>? alertTriggerPreferencesMinimumThreshold,
+    List<String>? alertTriggerPreferencesOperator,
+    List<String>? alertTriggerPreferencesShortWindow,
     List<String>? alertTriggerPreferencesValue,
     List<String>? checkId,
     List<String>? enabled,
@@ -6986,6 +7103,7 @@ class Filters {
     List<String>? event,
     List<String>? eventSource,
     List<String>? eventType,
+    List<String>? executionInterval,
     List<String>? groupBy,
     List<String>? healthCheckId,
     List<String>? incidentImpact,
@@ -7008,6 +7126,7 @@ class Filters {
     List<String>? selectors,
     List<String>? services,
     List<String>? slo,
+    List<String>? source,
     List<String>? status,
     List<String>? targetHostname,
     List<String>? targetIp,
@@ -7029,6 +7148,17 @@ class Filters {
     airportCode: airportCode ?? this.airportCode,
     alertTriggerPreferences:
         alertTriggerPreferences ?? this.alertTriggerPreferences,
+    alertTriggerPreferencesLongWindow:
+        alertTriggerPreferencesLongWindow ??
+        this.alertTriggerPreferencesLongWindow,
+    alertTriggerPreferencesMinimumThreshold:
+        alertTriggerPreferencesMinimumThreshold ??
+        this.alertTriggerPreferencesMinimumThreshold,
+    alertTriggerPreferencesOperator:
+        alertTriggerPreferencesOperator ?? this.alertTriggerPreferencesOperator,
+    alertTriggerPreferencesShortWindow:
+        alertTriggerPreferencesShortWindow ??
+        this.alertTriggerPreferencesShortWindow,
     alertTriggerPreferencesValue:
         alertTriggerPreferencesValue ?? this.alertTriggerPreferencesValue,
     checkId: checkId ?? this.checkId,
@@ -7037,6 +7167,7 @@ class Filters {
     event: event ?? this.event,
     eventSource: eventSource ?? this.eventSource,
     eventType: eventType ?? this.eventType,
+    executionInterval: executionInterval ?? this.executionInterval,
     groupBy: groupBy ?? this.groupBy,
     healthCheckId: healthCheckId ?? this.healthCheckId,
     incidentImpact: incidentImpact ?? this.incidentImpact,
@@ -7059,6 +7190,7 @@ class Filters {
     selectors: selectors ?? this.selectors,
     services: services ?? this.services,
     slo: slo ?? this.slo,
+    source: source ?? this.source,
     status: status ?? this.status,
     targetHostname: targetHostname ?? this.targetHostname,
     targetIp: targetIp ?? this.targetIp,
@@ -14280,7 +14412,8 @@ class RuleMatcher {
     extra: extraOf(json, _knownKeys),
   );
 
-  /// Field for type matcher. Allowed values: `to`.
+  /// Field for type matcher. Required for `literal` matchers, and must be `to`.
+  /// Allowed values: `to`.
   final String? field;
 
   /// Type of matcher. Allowed values: `all`, `literal`.
@@ -16161,7 +16294,8 @@ class Rules2 {
   /// Routing rule identifier.
   final String? id;
 
-  /// Matching patterns to forward to your actions.
+  /// Matching patterns to forward to your actions. Creating or updating a rule
+  /// requires exactly one matcher.
   final List<RuleMatcher>? matchers;
 
   /// Routing rule name.
