@@ -4,6 +4,16 @@ Notable changes per release. Dates are ISO-8601.
 
 ## [Unreleased]
 
+## [2.0.7] — 2026-12-04
+
+### Changed
+
+- The explorer's API description is refreshed to Cloudflare's current one:
+  3951 operations. New endpoints in Access, Rulesets, Logpush, Security
+  Center, Load Balancers, AI Gateway, Tunnels and Zero Trust risk scoring
+  appear in the explorer, and D1 databases now report their size and table
+  count.
+
 ## [2.0.6] — 2026-11-20
 
 ### Changed
@@ -265,7 +275,8 @@ Carried over from the prototype, each of these was silent:
 - There is deliberately **no offline write queue**. A DNS change queued at 09:00
   and applied silently at 14:00 is the worst bug this app could ship.
 
-[Unreleased]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.6...HEAD
+[Unreleased]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.7...HEAD
+[2.0.7]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.6...v2.0.7
 [2.0.6]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.5...v2.0.6
 [2.0.5]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.4...v2.0.5
 [2.0.4]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.3...v2.0.4
