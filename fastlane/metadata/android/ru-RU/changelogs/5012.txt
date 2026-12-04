@@ -1,0 +1,2 @@
+API-эксплорер: обновлено описание API Cloudflare (3951 операция), появились
+новые эндпоинты Access, Rulesets, Logpush и Security Center.
