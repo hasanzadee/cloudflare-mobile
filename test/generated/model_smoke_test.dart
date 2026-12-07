@@ -748,6 +748,13 @@ void main() {
       final again = OauthConfiguration.fromJson(encoded);
       expect(again.toJson(), encoded);
     });
+    test('OauthConfigurationDeviceAuthorization', () {
+      final json = jsonDecode(r'''{}''') as Map<String, Object?>;
+      final model = OauthConfigurationDeviceAuthorization.fromJson(json);
+      final encoded = model.toJson();
+      final again = OauthConfigurationDeviceAuthorization.fromJson(encoded);
+      expect(again.toJson(), encoded);
+    });
     test('OauthConfigurationDynamicClientRegistration', () {
       final json = jsonDecode(r'''{}''') as Map<String, Object?>;
       final model = OauthConfigurationDynamicClientRegistration.fromJson(json);
