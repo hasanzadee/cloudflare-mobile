@@ -1460,6 +1460,7 @@ class AppResponseDestinationsItem {
   /// The URI of the destination. Public destinations' URIs can include a domain
   /// and path with
   /// [wildcards](https://developers.cloudflare.com/cloudflare-one/policies/access/app-paths/).
+  /// Non-ASCII whitespace in the path must be percent-encoded.
   final String? uri;
 
   /// The CIDR range of the destination. Single IPs will be computed as /32.
@@ -8498,41 +8499,79 @@ class LoadBalancerRulesItem {
   );
 }
 
-/// Configures load shedding policies and percentages for the pool.
+/// Configures load shedding policies and percentages for the pool. When mode is
+/// omitted, default_percent and session_percent set a fixed percentage of
+/// traffic to shed, and target_load and scaling_factor cannot be set. When mode
+/// is dynamic, traffic is shed based on load reported by the pool's origins,
+/// using target_load and scaling_factor. In that case default_percent and
+/// session_percent must be 0 or omitted, session_policy cannot be set, and
+/// default_policy must be random or omitted.
 class LoadShedding {
   const LoadShedding({
     this.defaultPercent,
     this.defaultPolicy,
+    this.mode,
+    this.scalingFactor,
     this.sessionPercent,
     this.sessionPolicy,
+    this.targetLoad,
     this.extra = const <String, Object?>{},
   });
 
   factory LoadShedding.fromJson(Map<String, Object?> json) => LoadShedding(
     defaultPercent: asNum(json['default_percent']),
     defaultPolicy: asString(json['default_policy']),
+    mode: asString(json['mode']),
+    scalingFactor: asNum(json['scaling_factor']),
     sessionPercent: asNum(json['session_percent']),
     sessionPolicy: asString(json['session_policy']),
+    targetLoad: asNum(json['target_load']),
     extra: extraOf(json, _knownKeys),
   );
 
   /// The percent of traffic to shed from the pool, according to the default
-  /// policy. Applies to new sessions and traffic without session affinity.
+  /// policy. Applies to new sessions and traffic without session affinity. Must
+  /// be 0 or omitted when mode is dynamic.
   final num? defaultPercent;
 
   /// The default policy to use when load shedding. A random policy randomly sheds
   /// a given percent of requests. A hash policy computes a hash over the
   /// CF-Connecting-IP address and sheds all requests originating from a percent
-  /// of IPs. Allowed values: `random`, `hash`.
+  /// of IPs. When mode is dynamic, only random is supported. Allowed values:
+  /// `random`, `hash`.
   final String? defaultPolicy;
 
+  /// How the amount of traffic to shed is determined. Omit to shed a fixed
+  /// percentage of traffic set by default_percent and session_percent. Set to
+  /// dynamic to shed traffic automatically when the load reported by the pool's
+  /// origins exceeds target_load. Dynamic load shedding only applies to new
+  /// sessions and traffic without session affinity. Dynamic load shedding is
+  /// currently in limited availability. Allowed values: `dynamic`.
+  final String? mode;
+
+  /// Controls how aggressively traffic is shed once the pool load exceeds
+  /// target_load. Higher values shed more traffic for the same amount of excess
+  /// load. Must be greater than 0. Required when mode is dynamic, and cannot be
+  /// set otherwise.
+  final num? scalingFactor;
+
   /// The percent of existing sessions to shed from the pool, according to the
-  /// session policy.
+  /// session policy. Must be 0 or omitted when mode is dynamic.
   final num? sessionPercent;
 
   /// Only the hash policy is supported for existing sessions (to avoid
-  /// exponential decay). Allowed values: `hash`.
+  /// exponential decay). If omitted, hash is used when session_percent is greater
+  /// than 0. Cannot be set when mode is dynamic. Allowed values: `hash`.
   final String? sessionPolicy;
+
+  /// The load threshold for the pool. Only used in dynamic mode, and cannot be
+  /// set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the
+  /// pool load is above 0, so set it explicitly. Origins report their load as a
+  /// non-negative number in the CF-Origin-Load-Factor header of their responses
+  /// to HTTP and HTTPS health monitor requests. Cloudflare smooths these values
+  /// over time into a pool load and starts shedding traffic when the pool load
+  /// exceeds target_load. Use the same units your origins report in the header.
+  final num? targetLoad;
 
   /// Keys returned by Cloudflare that this spec snapshot does
   /// not describe. Preserved so an edit round-trip cannot
@@ -8542,29 +8581,41 @@ class LoadShedding {
   static const Set<String> _knownKeys = {
     'default_percent',
     'default_policy',
+    'mode',
+    'scaling_factor',
     'session_percent',
     'session_policy',
+    'target_load',
   };
 
   Map<String, Object?> toJson() => <String, Object?>{
     ...extra,
     if (defaultPercent != null) 'default_percent': defaultPercent!,
     if (defaultPolicy != null) 'default_policy': defaultPolicy!,
+    if (mode != null) 'mode': mode!,
+    if (scalingFactor != null) 'scaling_factor': scalingFactor!,
     if (sessionPercent != null) 'session_percent': sessionPercent!,
     if (sessionPolicy != null) 'session_policy': sessionPolicy!,
+    if (targetLoad != null) 'target_load': targetLoad!,
   };
 
   LoadShedding copyWith({
     num? defaultPercent,
     String? defaultPolicy,
+    String? mode,
+    num? scalingFactor,
     num? sessionPercent,
     String? sessionPolicy,
+    num? targetLoad,
     Map<String, Object?>? extra,
   }) => LoadShedding(
     defaultPercent: defaultPercent ?? this.defaultPercent,
     defaultPolicy: defaultPolicy ?? this.defaultPolicy,
+    mode: mode ?? this.mode,
+    scalingFactor: scalingFactor ?? this.scalingFactor,
     sessionPercent: sessionPercent ?? this.sessionPercent,
     sessionPolicy: sessionPolicy ?? this.sessionPolicy,
+    targetLoad: targetLoad ?? this.targetLoad,
     extra: extra ?? this.extra,
   );
 }
@@ -9399,6 +9450,7 @@ class NotificationFilter {
 /// Indicators for OAuth 2.0). This feature is currently in beta.
 class OauthConfiguration {
   const OauthConfiguration({
+    this.deviceAuthorization,
     this.dynamicClientRegistration,
     this.enabled,
     this.grant,
@@ -9407,6 +9459,10 @@ class OauthConfiguration {
 
   factory OauthConfiguration.fromJson(Map<String, Object?> json) =>
       OauthConfiguration(
+        deviceAuthorization: asModel(
+          json['device_authorization'],
+          OauthConfigurationDeviceAuthorization.fromJson,
+        ),
         dynamicClientRegistration: asModel(
           json['dynamic_client_registration'],
           OauthConfigurationDynamicClientRegistration.fromJson,
@@ -9415,6 +9471,12 @@ class OauthConfiguration {
         grant: asModel(json['grant'], OauthConfigurationGrant.fromJson),
         extra: extraOf(json, _knownKeys),
       );
+
+  /// Settings for the OAuth 2.0 Device Authorization Grant ([RFC
+  /// 8628](https://datatracker.ietf.org/doc/html/rfc8628)), which lets
+  /// input-constrained devices and command-line tools obtain tokens by having the
+  /// user approve the request on another device.
+  final OauthConfigurationDeviceAuthorization? deviceAuthorization;
 
   /// Settings for OAuth dynamic client registration.
   final OauthConfigurationDynamicClientRegistration? dynamicClientRegistration;
@@ -9433,6 +9495,7 @@ class OauthConfiguration {
   final Map<String, Object?> extra;
 
   static const Set<String> _knownKeys = {
+    'device_authorization',
     'dynamic_client_registration',
     'enabled',
     'grant',
@@ -9440,6 +9503,8 @@ class OauthConfiguration {
 
   Map<String, Object?> toJson() => <String, Object?>{
     ...extra,
+    if (deviceAuthorization != null)
+      'device_authorization': deviceAuthorization!.toJson(),
     if (dynamicClientRegistration != null)
       'dynamic_client_registration': dynamicClientRegistration!.toJson(),
     if (enabled != null) 'enabled': enabled!,
@@ -9447,15 +9512,60 @@ class OauthConfiguration {
   };
 
   OauthConfiguration copyWith({
+    OauthConfigurationDeviceAuthorization? deviceAuthorization,
     OauthConfigurationDynamicClientRegistration? dynamicClientRegistration,
     bool? enabled,
     OauthConfigurationGrant? grant,
     Map<String, Object?>? extra,
   }) => OauthConfiguration(
+    deviceAuthorization: deviceAuthorization ?? this.deviceAuthorization,
     dynamicClientRegistration:
         dynamicClientRegistration ?? this.dynamicClientRegistration,
     enabled: enabled ?? this.enabled,
     grant: grant ?? this.grant,
+    extra: extra ?? this.extra,
+  );
+}
+
+/// Settings for the OAuth 2.0 Device Authorization Grant ([RFC
+/// 8628](https://datatracker.ietf.org/doc/html/rfc8628)), which lets
+/// input-constrained devices and command-line tools obtain tokens by having the
+/// user approve the request on another device.
+class OauthConfigurationDeviceAuthorization {
+  const OauthConfigurationDeviceAuthorization({
+    this.enabled,
+    this.extra = const <String, Object?>{},
+  });
+
+  factory OauthConfigurationDeviceAuthorization.fromJson(
+    Map<String, Object?> json,
+  ) => OauthConfigurationDeviceAuthorization(
+    enabled: asBool(json['enabled']),
+    extra: extraOf(json, _knownKeys),
+  );
+
+  /// Whether clients can use the device authorization grant for this application.
+  /// Has no effect when the OAuth configuration is disabled. Defaults to `false`
+  /// if omitted.
+  final bool? enabled;
+
+  /// Keys returned by Cloudflare that this spec snapshot does
+  /// not describe. Preserved so an edit round-trip cannot
+  /// silently drop them.
+  final Map<String, Object?> extra;
+
+  static const Set<String> _knownKeys = {'enabled'};
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    ...extra,
+    if (enabled != null) 'enabled': enabled!,
+  };
+
+  OauthConfigurationDeviceAuthorization copyWith({
+    bool? enabled,
+    Map<String, Object?>? extra,
+  }) => OauthConfigurationDeviceAuthorization(
+    enabled: enabled ?? this.enabled,
     extra: extra ?? this.extra,
   );
 }
@@ -11053,7 +11163,13 @@ class Pool {
   /// decimal degrees. If this is set, longitude must also be set.
   final num? latitude;
 
-  /// Configures load shedding policies and percentages for the pool.
+  /// Configures load shedding policies and percentages for the pool. When mode is
+  /// omitted, default_percent and session_percent set a fixed percentage of
+  /// traffic to shed, and target_load and scaling_factor cannot be set. When mode
+  /// is dynamic, traffic is shed based on load reported by the pool's origins,
+  /// using target_load and scaling_factor. In that case default_percent and
+  /// session_percent must be 0 or omitted, session_policy cannot be set, and
+  /// default_policy must be random or omitted.
   final LoadShedding? loadShedding;
 
   /// The longitude of the data center containing the origins used in this pool in
@@ -16091,7 +16207,9 @@ class Rules {
   /// Specify the wirefilter expression used for device posture check. The API
   /// automatically formats and sanitizes expressions before storing them. To
   /// prevent Terraform state drift, use the formatted expression returned in the
-  /// API response.
+  /// API response. Reference a device-posture-section policy profile with
+  /// expand("<profile_id>"). The profile must belong to the same account and
+  /// support the rule's filters.
   final String? devicePosture;
 
   /// Specify whether the rule is enabled.
@@ -16112,7 +16230,9 @@ class Rules {
   /// Specify the wirefilter expression used for identity matching. The API
   /// automatically formats and sanitizes expressions before storing them. To
   /// prevent Terraform state drift, use the formatted expression returned in the
-  /// API response.
+  /// API response. Reference an identity-section policy profile with
+  /// expand("<profile_id>"). The profile must belong to the same account and
+  /// support the rule's filters.
   final String? identity;
 
   /// Specify the rule name.
@@ -16147,7 +16267,9 @@ class Rules {
   /// Specify the wirefilter expression used for traffic matching. The API
   /// automatically formats and sanitizes expressions before storing them. To
   /// prevent Terraform state drift, use the formatted expression returned in the
-  /// API response.
+  /// API response. Reference a traffic-section policy profile with
+  /// expand("<profile_id>"). The profile must belong to the same account and
+  /// support the rule's filters.
   final String? traffic;
   final String? updatedAt;
 
