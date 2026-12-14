@@ -748,6 +748,13 @@ void main() {
       final again = OauthConfiguration.fromJson(encoded);
       expect(again.toJson(), encoded);
     });
+    test('OauthConfigurationDeviceAuthorization', () {
+      final json = jsonDecode(r'''{}''') as Map<String, Object?>;
+      final model = OauthConfigurationDeviceAuthorization.fromJson(json);
+      final encoded = model.toJson();
+      final again = OauthConfigurationDeviceAuthorization.fromJson(encoded);
+      expect(again.toJson(), encoded);
+    });
     test('OauthConfigurationDynamicClientRegistration', () {
       final json = jsonDecode(r'''{}''') as Map<String, Object?>;
       final model = OauthConfigurationDynamicClientRegistration.fromJson(json);
@@ -769,13 +776,6 @@ void main() {
       final model = Observability2.fromJson(json);
       final encoded = model.toJson();
       final again = Observability2.fromJson(encoded);
-      expect(again.toJson(), encoded);
-    });
-    test('Observability2Agents', () {
-      final json = jsonDecode(r'''{}''') as Map<String, Object?>;
-      final model = Observability2Agents.fromJson(json);
-      final encoded = model.toJson();
-      final again = Observability2Agents.fromJson(encoded);
       expect(again.toJson(), encoded);
     });
     test('Observability2Issues', () {
@@ -1584,6 +1584,17 @@ void main() {
       final model = SourceConfig.fromJson(json);
       final encoded = model.toJson();
       final again = SourceConfig.fromJson(encoded);
+      expect(again.toJson(), encoded);
+    });
+    test('SshCapabilities', () {
+      final json =
+          jsonDecode(
+                r'''{"exec":true,"local_port_forwarding":false,"sftp":false,"shell":true}''',
+              )
+              as Map<String, Object?>;
+      final model = SshCapabilities.fromJson(json);
+      final encoded = model.toJson();
+      final again = SshCapabilities.fromJson(encoded);
       expect(again.toJson(), encoded);
     });
     test('Ssl', () {
