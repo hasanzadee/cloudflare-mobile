@@ -917,6 +917,7 @@ class AppResponse {
     this.allowAuthenticateViaWarp,
     this.allowIframe,
     this.appLauncherVisible,
+    this.assertionAlg,
     this.autoRedirectToIdentity,
     this.corsHeaders,
     this.customDenyMessage,
@@ -978,6 +979,7 @@ class AppResponse {
     allowAuthenticateViaWarp: asBool(json['allow_authenticate_via_warp']),
     allowIframe: asBool(json['allow_iframe']),
     appLauncherVisible: asBool(json['app_launcher_visible']),
+    assertionAlg: asString(json['assertion_alg']),
     autoRedirectToIdentity: asBool(json['auto_redirect_to_identity']),
     corsHeaders: asModel(json['cors_headers'], CorsHeaders.fromJson),
     customDenyMessage: asString(json['custom_deny_message']),
@@ -1076,6 +1078,11 @@ class AppResponse {
 
   /// Displays the application in the App Launcher.
   final bool? appLauncherVisible;
+
+  /// The algorithm Access uses to sign the JWT sent to the origin. Uses `RS256`
+  /// when omitted. Setting a value requires post-quantum signing keys to be
+  /// provisioned for the account. Allowed values: `RS256`, `ML-DSA-44`.
+  final String? assertionAlg;
 
   /// When set to `true`, users skip the identity provider selection step during
   /// login. You must specify only one identity provider in allowed_idps.
@@ -1206,6 +1213,7 @@ class AppResponse {
     'allow_authenticate_via_warp',
     'allow_iframe',
     'app_launcher_visible',
+    'assertion_alg',
     'auto_redirect_to_identity',
     'cors_headers',
     'custom_deny_message',
@@ -1258,6 +1266,7 @@ class AppResponse {
       'allow_authenticate_via_warp': allowAuthenticateViaWarp!,
     if (allowIframe != null) 'allow_iframe': allowIframe!,
     if (appLauncherVisible != null) 'app_launcher_visible': appLauncherVisible!,
+    if (assertionAlg != null) 'assertion_alg': assertionAlg!,
     if (autoRedirectToIdentity != null)
       'auto_redirect_to_identity': autoRedirectToIdentity!,
     if (corsHeaders != null) 'cors_headers': corsHeaders!.toJson(),
@@ -1323,6 +1332,7 @@ class AppResponse {
     bool? allowAuthenticateViaWarp,
     bool? allowIframe,
     bool? appLauncherVisible,
+    String? assertionAlg,
     bool? autoRedirectToIdentity,
     CorsHeaders? corsHeaders,
     String? customDenyMessage,
@@ -1371,6 +1381,7 @@ class AppResponse {
         allowAuthenticateViaWarp ?? this.allowAuthenticateViaWarp,
     allowIframe: allowIframe ?? this.allowIframe,
     appLauncherVisible: appLauncherVisible ?? this.appLauncherVisible,
+    assertionAlg: assertionAlg ?? this.assertionAlg,
     autoRedirectToIdentity:
         autoRedirectToIdentity ?? this.autoRedirectToIdentity,
     corsHeaders: corsHeaders ?? this.corsHeaders,
@@ -1460,6 +1471,7 @@ class AppResponseDestinationsItem {
   /// The URI of the destination. Public destinations' URIs can include a domain
   /// and path with
   /// [wildcards](https://developers.cloudflare.com/cloudflare-one/policies/access/app-paths/).
+  /// Non-ASCII whitespace in the path must be percent-encoded.
   final String? uri;
 
   /// The CIDR range of the destination. Single IPs will be computed as /32.
@@ -3365,6 +3377,7 @@ class ConnectionRulesRdp {
 class ConnectionRulesSsh {
   const ConnectionRulesSsh({
     this.allowEmailAlias,
+    this.capabilities,
     this.usernames,
     this.extra = const <String, Object?>{},
   });
@@ -3372,12 +3385,19 @@ class ConnectionRulesSsh {
   factory ConnectionRulesSsh.fromJson(Map<String, Object?> json) =>
       ConnectionRulesSsh(
         allowEmailAlias: asBool(json['allow_email_alias']),
+        capabilities: asModel(json['capabilities'], SshCapabilities.fromJson),
         usernames: asPrimitiveList<String>(json['usernames'], asString),
         extra: extraOf(json, _knownKeys),
       );
 
   /// Enables using Identity Provider email alias as SSH username.
   final bool? allowEmailAlias;
+
+  /// Sets the SSH actions the policy allows. Omit this field to allow shell, exec
+  /// and SFTP. Actions you leave out of the object default to false. Set at least
+  /// one to true. An update that omits this field resets the policy to shell,
+  /// exec and SFTP.
+  final SshCapabilities? capabilities;
 
   /// Contains the Unix usernames that may be used when connecting over SSH.
   final List<String>? usernames;
@@ -3387,20 +3407,27 @@ class ConnectionRulesSsh {
   /// silently drop them.
   final Map<String, Object?> extra;
 
-  static const Set<String> _knownKeys = {'allow_email_alias', 'usernames'};
+  static const Set<String> _knownKeys = {
+    'allow_email_alias',
+    'capabilities',
+    'usernames',
+  };
 
   Map<String, Object?> toJson() => <String, Object?>{
     ...extra,
     if (allowEmailAlias != null) 'allow_email_alias': allowEmailAlias!,
+    if (capabilities != null) 'capabilities': capabilities!.toJson(),
     if (usernames != null) 'usernames': usernames!,
   };
 
   ConnectionRulesSsh copyWith({
     bool? allowEmailAlias,
+    SshCapabilities? capabilities,
     List<String>? usernames,
     Map<String, Object?>? extra,
   }) => ConnectionRulesSsh(
     allowEmailAlias: allowEmailAlias ?? this.allowEmailAlias,
+    capabilities: capabilities ?? this.capabilities,
     usernames: usernames ?? this.usernames,
     extra: extra ?? this.extra,
   );
@@ -8498,41 +8525,79 @@ class LoadBalancerRulesItem {
   );
 }
 
-/// Configures load shedding policies and percentages for the pool.
+/// Configures load shedding policies and percentages for the pool. When mode is
+/// omitted, default_percent and session_percent set a fixed percentage of
+/// traffic to shed, and target_load and scaling_factor cannot be set. When mode
+/// is dynamic, traffic is shed based on load reported by the pool's origins,
+/// using target_load and scaling_factor. In that case default_percent and
+/// session_percent must be 0 or omitted, session_policy cannot be set, and
+/// default_policy must be random or omitted.
 class LoadShedding {
   const LoadShedding({
     this.defaultPercent,
     this.defaultPolicy,
+    this.mode,
+    this.scalingFactor,
     this.sessionPercent,
     this.sessionPolicy,
+    this.targetLoad,
     this.extra = const <String, Object?>{},
   });
 
   factory LoadShedding.fromJson(Map<String, Object?> json) => LoadShedding(
     defaultPercent: asNum(json['default_percent']),
     defaultPolicy: asString(json['default_policy']),
+    mode: asString(json['mode']),
+    scalingFactor: asNum(json['scaling_factor']),
     sessionPercent: asNum(json['session_percent']),
     sessionPolicy: asString(json['session_policy']),
+    targetLoad: asNum(json['target_load']),
     extra: extraOf(json, _knownKeys),
   );
 
   /// The percent of traffic to shed from the pool, according to the default
-  /// policy. Applies to new sessions and traffic without session affinity.
+  /// policy. Applies to new sessions and traffic without session affinity. Must
+  /// be 0 or omitted when mode is dynamic.
   final num? defaultPercent;
 
   /// The default policy to use when load shedding. A random policy randomly sheds
   /// a given percent of requests. A hash policy computes a hash over the
   /// CF-Connecting-IP address and sheds all requests originating from a percent
-  /// of IPs. Allowed values: `random`, `hash`.
+  /// of IPs. When mode is dynamic, only random is supported. Allowed values:
+  /// `random`, `hash`.
   final String? defaultPolicy;
 
+  /// How the amount of traffic to shed is determined. Omit to shed a fixed
+  /// percentage of traffic set by default_percent and session_percent. Set to
+  /// dynamic to shed traffic automatically when the load reported by the pool's
+  /// origins exceeds target_load. Dynamic load shedding only applies to new
+  /// sessions and traffic without session affinity. Dynamic load shedding is
+  /// currently in beta. Allowed values: `dynamic`.
+  final String? mode;
+
+  /// Controls how aggressively traffic is shed once the pool load exceeds
+  /// target_load. Higher values shed more traffic for the same amount of excess
+  /// load. Must be greater than 0. Required when mode is dynamic, and cannot be
+  /// set otherwise.
+  final num? scalingFactor;
+
   /// The percent of existing sessions to shed from the pool, according to the
-  /// session policy.
+  /// session policy. Must be 0 or omitted when mode is dynamic.
   final num? sessionPercent;
 
   /// Only the hash policy is supported for existing sessions (to avoid
-  /// exponential decay). Allowed values: `hash`.
+  /// exponential decay). If omitted, hash is used when session_percent is greater
+  /// than 0. Cannot be set when mode is dynamic. Allowed values: `hash`.
   final String? sessionPolicy;
+
+  /// The load threshold for the pool. Only used in dynamic mode, and cannot be
+  /// set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the
+  /// pool load is above 0, so set it explicitly. Origins report their load as a
+  /// non-negative number in the CF-Origin-Load-Factor header of their responses
+  /// to HTTP and HTTPS health monitor requests. Cloudflare smooths these values
+  /// over time into a pool load and starts shedding traffic when the pool load
+  /// exceeds target_load. Use the same units your origins report in the header.
+  final num? targetLoad;
 
   /// Keys returned by Cloudflare that this spec snapshot does
   /// not describe. Preserved so an edit round-trip cannot
@@ -8542,29 +8607,41 @@ class LoadShedding {
   static const Set<String> _knownKeys = {
     'default_percent',
     'default_policy',
+    'mode',
+    'scaling_factor',
     'session_percent',
     'session_policy',
+    'target_load',
   };
 
   Map<String, Object?> toJson() => <String, Object?>{
     ...extra,
     if (defaultPercent != null) 'default_percent': defaultPercent!,
     if (defaultPolicy != null) 'default_policy': defaultPolicy!,
+    if (mode != null) 'mode': mode!,
+    if (scalingFactor != null) 'scaling_factor': scalingFactor!,
     if (sessionPercent != null) 'session_percent': sessionPercent!,
     if (sessionPolicy != null) 'session_policy': sessionPolicy!,
+    if (targetLoad != null) 'target_load': targetLoad!,
   };
 
   LoadShedding copyWith({
     num? defaultPercent,
     String? defaultPolicy,
+    String? mode,
+    num? scalingFactor,
     num? sessionPercent,
     String? sessionPolicy,
+    num? targetLoad,
     Map<String, Object?>? extra,
   }) => LoadShedding(
     defaultPercent: defaultPercent ?? this.defaultPercent,
     defaultPolicy: defaultPolicy ?? this.defaultPolicy,
+    mode: mode ?? this.mode,
+    scalingFactor: scalingFactor ?? this.scalingFactor,
     sessionPercent: sessionPercent ?? this.sessionPercent,
     sessionPolicy: sessionPolicy ?? this.sessionPolicy,
+    targetLoad: targetLoad ?? this.targetLoad,
     extra: extra ?? this.extra,
   );
 }
@@ -9399,6 +9476,7 @@ class NotificationFilter {
 /// Indicators for OAuth 2.0). This feature is currently in beta.
 class OauthConfiguration {
   const OauthConfiguration({
+    this.deviceAuthorization,
     this.dynamicClientRegistration,
     this.enabled,
     this.grant,
@@ -9407,6 +9485,10 @@ class OauthConfiguration {
 
   factory OauthConfiguration.fromJson(Map<String, Object?> json) =>
       OauthConfiguration(
+        deviceAuthorization: asModel(
+          json['device_authorization'],
+          OauthConfigurationDeviceAuthorization.fromJson,
+        ),
         dynamicClientRegistration: asModel(
           json['dynamic_client_registration'],
           OauthConfigurationDynamicClientRegistration.fromJson,
@@ -9415,6 +9497,12 @@ class OauthConfiguration {
         grant: asModel(json['grant'], OauthConfigurationGrant.fromJson),
         extra: extraOf(json, _knownKeys),
       );
+
+  /// Settings for the OAuth 2.0 Device Authorization Grant ([RFC
+  /// 8628](https://datatracker.ietf.org/doc/html/rfc8628)), which lets
+  /// input-constrained devices and command-line tools obtain tokens by having the
+  /// user approve the request on another device.
+  final OauthConfigurationDeviceAuthorization? deviceAuthorization;
 
   /// Settings for OAuth dynamic client registration.
   final OauthConfigurationDynamicClientRegistration? dynamicClientRegistration;
@@ -9433,6 +9521,7 @@ class OauthConfiguration {
   final Map<String, Object?> extra;
 
   static const Set<String> _knownKeys = {
+    'device_authorization',
     'dynamic_client_registration',
     'enabled',
     'grant',
@@ -9440,6 +9529,8 @@ class OauthConfiguration {
 
   Map<String, Object?> toJson() => <String, Object?>{
     ...extra,
+    if (deviceAuthorization != null)
+      'device_authorization': deviceAuthorization!.toJson(),
     if (dynamicClientRegistration != null)
       'dynamic_client_registration': dynamicClientRegistration!.toJson(),
     if (enabled != null) 'enabled': enabled!,
@@ -9447,15 +9538,60 @@ class OauthConfiguration {
   };
 
   OauthConfiguration copyWith({
+    OauthConfigurationDeviceAuthorization? deviceAuthorization,
     OauthConfigurationDynamicClientRegistration? dynamicClientRegistration,
     bool? enabled,
     OauthConfigurationGrant? grant,
     Map<String, Object?>? extra,
   }) => OauthConfiguration(
+    deviceAuthorization: deviceAuthorization ?? this.deviceAuthorization,
     dynamicClientRegistration:
         dynamicClientRegistration ?? this.dynamicClientRegistration,
     enabled: enabled ?? this.enabled,
     grant: grant ?? this.grant,
+    extra: extra ?? this.extra,
+  );
+}
+
+/// Settings for the OAuth 2.0 Device Authorization Grant ([RFC
+/// 8628](https://datatracker.ietf.org/doc/html/rfc8628)), which lets
+/// input-constrained devices and command-line tools obtain tokens by having the
+/// user approve the request on another device.
+class OauthConfigurationDeviceAuthorization {
+  const OauthConfigurationDeviceAuthorization({
+    this.enabled,
+    this.extra = const <String, Object?>{},
+  });
+
+  factory OauthConfigurationDeviceAuthorization.fromJson(
+    Map<String, Object?> json,
+  ) => OauthConfigurationDeviceAuthorization(
+    enabled: asBool(json['enabled']),
+    extra: extraOf(json, _knownKeys),
+  );
+
+  /// Whether clients can use the device authorization grant for this application.
+  /// Has no effect when the OAuth configuration is disabled. Defaults to `false`
+  /// if omitted.
+  final bool? enabled;
+
+  /// Keys returned by Cloudflare that this spec snapshot does
+  /// not describe. Preserved so an edit round-trip cannot
+  /// silently drop them.
+  final Map<String, Object?> extra;
+
+  static const Set<String> _knownKeys = {'enabled'};
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    ...extra,
+    if (enabled != null) 'enabled': enabled!,
+  };
+
+  OauthConfigurationDeviceAuthorization copyWith({
+    bool? enabled,
+    Map<String, Object?>? extra,
+  }) => OauthConfigurationDeviceAuthorization(
+    enabled: enabled ?? this.enabled,
     extra: extra ?? this.extra,
   );
 }
@@ -9585,7 +9721,6 @@ class OauthConfigurationGrant {
 /// Observability settings for the Worker.
 class Observability2 {
   const Observability2({
-    this.agents,
     this.enabled,
     this.headSamplingRate,
     this.issues,
@@ -9596,7 +9731,6 @@ class Observability2 {
   });
 
   factory Observability2.fromJson(Map<String, Object?> json) => Observability2(
-    agents: asModel(json['agents'], Observability2Agents.fromJson),
     enabled: asBool(json['enabled']),
     headSamplingRate: asNum(json['head_sampling_rate']),
     issues: asModel(json['issues'], Observability2Issues.fromJson),
@@ -9605,9 +9739,6 @@ class Observability2 {
     traces: asModel(json['traces'], Observability2Traces.fromJson),
     extra: extraOf(json, _knownKeys),
   );
-
-  /// Agents observability settings for the Worker.
-  final Observability2Agents? agents;
 
   /// Whether observability is enabled for the Worker.
   final bool? enabled;
@@ -9634,7 +9765,6 @@ class Observability2 {
   final Map<String, Object?> extra;
 
   static const Set<String> _knownKeys = {
-    'agents',
     'enabled',
     'head_sampling_rate',
     'issues',
@@ -9645,7 +9775,6 @@ class Observability2 {
 
   Map<String, Object?> toJson() => <String, Object?>{
     ...extra,
-    if (agents != null) 'agents': agents!.toJson(),
     if (enabled != null) 'enabled': enabled!,
     if (headSamplingRate != null) 'head_sampling_rate': headSamplingRate!,
     if (issues != null) 'issues': issues!.toJson(),
@@ -9655,7 +9784,6 @@ class Observability2 {
   };
 
   Observability2 copyWith({
-    Observability2Agents? agents,
     bool? enabled,
     num? headSamplingRate,
     Observability2Issues? issues,
@@ -9664,71 +9792,12 @@ class Observability2 {
     Observability2Traces? traces,
     Map<String, Object?>? extra,
   }) => Observability2(
-    agents: agents ?? this.agents,
     enabled: enabled ?? this.enabled,
     headSamplingRate: headSamplingRate ?? this.headSamplingRate,
     issues: issues ?? this.issues,
     logs: logs ?? this.logs,
     redactQueryString: redactQueryString ?? this.redactQueryString,
     traces: traces ?? this.traces,
-    extra: extra ?? this.extra,
-  );
-}
-
-/// Agents observability settings for the Worker.
-class Observability2Agents {
-  const Observability2Agents({
-    this.enabled,
-    this.headSamplingRate,
-    this.persist,
-    this.extra = const <String, Object?>{},
-  });
-
-  factory Observability2Agents.fromJson(Map<String, Object?> json) =>
-      Observability2Agents(
-        enabled: asBool(json['enabled']),
-        headSamplingRate: asNum(json['head_sampling_rate']),
-        persist: asBool(json['persist']),
-        extra: extraOf(json, _knownKeys),
-      );
-
-  /// Whether Agents observability is enabled for the Worker.
-  final bool? enabled;
-
-  /// The sampling rate for Agents observability. From 0 to 1 (1 = 100%, 0.1 =
-  /// 10%). Defaults to the root head_sampling_rate.
-  final num? headSamplingRate;
-
-  /// Whether Agents observability data is persisted for the Worker.
-  final bool? persist;
-
-  /// Keys returned by Cloudflare that this spec snapshot does
-  /// not describe. Preserved so an edit round-trip cannot
-  /// silently drop them.
-  final Map<String, Object?> extra;
-
-  static const Set<String> _knownKeys = {
-    'enabled',
-    'head_sampling_rate',
-    'persist',
-  };
-
-  Map<String, Object?> toJson() => <String, Object?>{
-    ...extra,
-    if (enabled != null) 'enabled': enabled!,
-    if (headSamplingRate != null) 'head_sampling_rate': headSamplingRate!,
-    if (persist != null) 'persist': persist!,
-  };
-
-  Observability2Agents copyWith({
-    bool? enabled,
-    num? headSamplingRate,
-    bool? persist,
-    Map<String, Object?>? extra,
-  }) => Observability2Agents(
-    enabled: enabled ?? this.enabled,
-    headSamplingRate: headSamplingRate ?? this.headSamplingRate,
-    persist: persist ?? this.persist,
     extra: extra ?? this.extra,
   );
 }
@@ -11053,7 +11122,13 @@ class Pool {
   /// decimal degrees. If this is set, longitude must also be set.
   final num? latitude;
 
-  /// Configures load shedding policies and percentages for the pool.
+  /// Configures load shedding policies and percentages for the pool. When mode is
+  /// omitted, default_percent and session_percent set a fixed percentage of
+  /// traffic to shed, and target_load and scaling_factor cannot be set. When mode
+  /// is dynamic, traffic is shed based on load reported by the pool's origins,
+  /// using target_load and scaling_factor. In that case default_percent and
+  /// session_percent must be 0 or omitted, session_policy cannot be set, and
+  /// default_policy must be random or omitted.
   final LoadShedding? loadShedding;
 
   /// The longitude of the data center containing the origins used in this pool in
@@ -16091,7 +16166,9 @@ class Rules {
   /// Specify the wirefilter expression used for device posture check. The API
   /// automatically formats and sanitizes expressions before storing them. To
   /// prevent Terraform state drift, use the formatted expression returned in the
-  /// API response.
+  /// API response. Reference a device-posture-section policy profile with
+  /// expand("<profile_id>"). The profile must belong to the same account and
+  /// support the rule's filters.
   final String? devicePosture;
 
   /// Specify whether the rule is enabled.
@@ -16112,7 +16189,9 @@ class Rules {
   /// Specify the wirefilter expression used for identity matching. The API
   /// automatically formats and sanitizes expressions before storing them. To
   /// prevent Terraform state drift, use the formatted expression returned in the
-  /// API response.
+  /// API response. Reference an identity-section policy profile with
+  /// expand("<profile_id>"). The profile must belong to the same account and
+  /// support the rule's filters.
   final String? identity;
 
   /// Specify the rule name.
@@ -16147,7 +16226,9 @@ class Rules {
   /// Specify the wirefilter expression used for traffic matching. The API
   /// automatically formats and sanitizes expressions before storing them. To
   /// prevent Terraform state drift, use the formatted expression returned in the
-  /// API response.
+  /// API response. Reference a traffic-section policy profile with
+  /// expand("<profile_id>"). The profile must belong to the same account and
+  /// support the rule's filters.
   final String? traffic;
   final String? updatedAt;
 
@@ -18355,6 +18436,77 @@ class SourceConfig {
         productionDeploymentsEnabled ?? this.productionDeploymentsEnabled,
     repoId: repoId ?? this.repoId,
     repoName: repoName ?? this.repoName,
+    extra: extra ?? this.extra,
+  );
+}
+
+/// Sets the SSH actions the policy allows. Omit this field to allow shell, exec
+/// and SFTP. Actions you leave out of the object default to false. Set at least
+/// one to true. An update that omits this field resets the policy to shell,
+/// exec and SFTP.
+class SshCapabilities {
+  const SshCapabilities({
+    this.exec,
+    this.localPortForwarding,
+    this.sftp,
+    this.shell,
+    this.extra = const <String, Object?>{},
+  });
+
+  factory SshCapabilities.fromJson(Map<String, Object?> json) =>
+      SshCapabilities(
+        exec: asBool(json['exec']),
+        localPortForwarding: asBool(json['local_port_forwarding']),
+        sftp: asBool(json['sftp']),
+        shell: asBool(json['shell']),
+        extra: extraOf(json, _knownKeys),
+      );
+
+  /// Allows remote command execution, including rsync and legacy scp.
+  final bool? exec;
+
+  /// Allows local and dynamic port forwarding (`ssh -L` and `ssh -D`). The target
+  /// opens the forwarded connections, subject to its sshd settings.
+  final bool? localPortForwarding;
+
+  /// Allows SFTP. On OpenSSH 9.0 and later, scp uses SFTP unless you pass `-O`.
+  final bool? sftp;
+
+  /// Allows an interactive shell.
+  final bool? shell;
+
+  /// Keys returned by Cloudflare that this spec snapshot does
+  /// not describe. Preserved so an edit round-trip cannot
+  /// silently drop them.
+  final Map<String, Object?> extra;
+
+  static const Set<String> _knownKeys = {
+    'exec',
+    'local_port_forwarding',
+    'sftp',
+    'shell',
+  };
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    ...extra,
+    if (exec != null) 'exec': exec!,
+    if (localPortForwarding != null)
+      'local_port_forwarding': localPortForwarding!,
+    if (sftp != null) 'sftp': sftp!,
+    if (shell != null) 'shell': shell!,
+  };
+
+  SshCapabilities copyWith({
+    bool? exec,
+    bool? localPortForwarding,
+    bool? sftp,
+    bool? shell,
+    Map<String, Object?>? extra,
+  }) => SshCapabilities(
+    exec: exec ?? this.exec,
+    localPortForwarding: localPortForwarding ?? this.localPortForwarding,
+    sftp: sftp ?? this.sftp,
+    shell: shell ?? this.shell,
     extra: extra ?? this.extra,
   );
 }

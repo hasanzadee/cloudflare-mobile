@@ -86,13 +86,23 @@ class TrafficApi {
   /// List Load Balancers
   Future<CfPage<LoadBalancer>> listLoadBalancers({
     required String zoneId,
+    int? page,
+    int? perPage,
+    int? limit,
+    int? offset,
     Map<String, Object?>? extraQuery,
     CancelToken? cancelToken,
   }) async {
     final _env = await _client.send(
       method: 'GET',
       path: '/zones/$zoneId/load_balancers',
-      query: <String, Object?>{...?extraQuery},
+      query: <String, Object?>{
+        'page': page,
+        'per_page': perPage,
+        'limit': limit,
+        'offset': offset,
+        ...?extraQuery,
+      },
       cancelToken: cancelToken,
       missingPermissions: const {'Load Balancers Read'},
     );
@@ -103,6 +113,10 @@ class TrafficApi {
   /// List Pools
   Future<CfPage<Pool>> listPools({
     required String accountId,
+    int? page,
+    int? perPage,
+    int? limit,
+    int? offset,
     String? monitor,
     Map<String, Object?>? extraQuery,
     CancelToken? cancelToken,
@@ -110,7 +124,14 @@ class TrafficApi {
     final _env = await _client.send(
       method: 'GET',
       path: '/accounts/$accountId/load_balancers/pools',
-      query: <String, Object?>{'monitor': monitor, ...?extraQuery},
+      query: <String, Object?>{
+        'page': page,
+        'per_page': perPage,
+        'limit': limit,
+        'offset': offset,
+        'monitor': monitor,
+        ...?extraQuery,
+      },
       cancelToken: cancelToken,
       missingPermissions: const {'Load Balancing: Monitors and Pools Read'},
     );
@@ -121,13 +142,23 @@ class TrafficApi {
   /// List Monitors
   Future<CfPage<Monitor>> listMonitors({
     required String accountId,
+    int? page,
+    int? perPage,
+    int? limit,
+    int? offset,
     Map<String, Object?>? extraQuery,
     CancelToken? cancelToken,
   }) async {
     final _env = await _client.send(
       method: 'GET',
       path: '/accounts/$accountId/load_balancers/monitors',
-      query: <String, Object?>{...?extraQuery},
+      query: <String, Object?>{
+        'page': page,
+        'per_page': perPage,
+        'limit': limit,
+        'offset': offset,
+        ...?extraQuery,
+      },
       cancelToken: cancelToken,
       missingPermissions: const {'Load Balancing: Monitors and Pools Read'},
     );
