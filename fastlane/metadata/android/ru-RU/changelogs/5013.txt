@@ -1,0 +1,2 @@
+API-эксплорер: обновлено описание API Cloudflare (4159 операций), появились
+новые эндпоинты Media, Browser Run, AI Gateway и Realtime.
