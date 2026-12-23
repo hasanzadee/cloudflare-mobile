@@ -4,6 +4,16 @@ Notable changes per release. Dates are ISO-8601.
 
 ## [Unreleased]
 
+## [2.0.8] — 2026-12-23
+
+### Changed
+
+- The explorer's API description is refreshed to Cloudflare's current one:
+  4159 operations. New endpoints in Media, Browser Run, AI Gateway,
+  Realtime, Workers Observability and organization policies appear in the
+  explorer; the pay-per-use, tunnel hostname and Domain Connect v2
+  endpoints Cloudflare withdrew are gone from it.
+
 ## [2.0.7] — 2026-12-04
 
 ### Changed
@@ -275,7 +285,8 @@ Carried over from the prototype, each of these was silent:
 - There is deliberately **no offline write queue**. A DNS change queued at 09:00
   and applied silently at 14:00 is the worst bug this app could ship.
 
-[Unreleased]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.7...HEAD
+[Unreleased]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.8...HEAD
+[2.0.8]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.7...v2.0.8
 [2.0.7]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.6...v2.0.7
 [2.0.6]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.5...v2.0.6
 [2.0.5]: https://github.com/hasanzadee/cloudflare-mobile/compare/v2.0.4...v2.0.5
