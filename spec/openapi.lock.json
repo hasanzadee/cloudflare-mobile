@@ -1,7 +1,7 @@
 {
-  "sha256": "ef290c3272b773a2c1caf8e3854c620d4c50085da13a94eafd28d2e799915642",
+  "sha256": "7a0362b7e7292f5338c13a663fb4882aa662100042b7e01335859ac9951f06d3",
   "api_version": "4.0.0",
-  "operations": 3951,
-  "schemas": 7241,
+  "operations": 4159,
+  "schemas": 7404,
   "generator": "1"
 }
